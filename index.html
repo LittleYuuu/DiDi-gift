@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>浪漫驚喜 — 翻卡揭曉機票</title>
+  <style>
+    :root{
+      --bg1:#FFF1F3;
+      --bg2:#FFF7ED;
+      --accent:#ff6b81;
+      --muted:#6b6b6b;
+      --card-radius:12px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans TC', 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:#222}
+    .wrap{max-width:520px;margin:20px auto;padding:18px}
+    header{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:14px;background:linear-gradient(45deg,#ffd6e0,#fff0f6);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(255,107,129,0.12)}
+    .logo svg{width:34px;height:34px}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:6px 0 18px;color:var(--muted);font-size:14px}
+
+    /* Flip card grid */
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .card{position:relative;padding-top:100%;cursor:pointer;perspective:1000px;border-radius:var(--card-radius);overflow:visible}
+    .inner{position:absolute;inset:0;border-radius:var(--card-radius);transform-style:preserve-3d;transition:transform 600ms cubic-bezier(.2,.9,.2,1)}
+    .card.flipped .inner{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;border-radius:var(--card-radius);backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+    .front{background:linear-gradient(180deg,#fff,#ffeef2);box-shadow:0 6px 18px rgba(0,0,0,0.06);font-weight:600;color:var(--accent);padding:12px}
+    .front .hint{font-size:12px;color:var(--muted)}
+    .back{transform:rotateY(180deg);overflow:hidden;background:#fdf2f6}
+
+    /* The reveal image is split into fragments using background-position */
+    .fragment{position:absolute;inset:0;background-image:var(--img);background-size:300% 200%;background-repeat:no-repeat}
+
+    .controls{display:flex;gap:10px;align-items:center;margin:16px 0}
+    .btn{flex:1;padding:12px;border-radius:12px;border:0;font-weight:600;background:linear-gradient(90deg,var(--accent),#ff9bb3);color:white;box-shadow:0 8px 22px rgba(255,107,129,0.18)}
+    .btn.secondary{background:transparent;color:var(--accent);border:2px solid rgba(255,107,129,0.12}
+
+    .status{margin-top:8px;font-size:13px;color:var(--muted);text-align:center}
+
+    /* modal ticket */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,0.45);opacity:0;pointer-events:none;transition:opacity 240ms}
+    .modal.open{opacity:1;pointer-events:auto}
+    .ticket{width:100%;max-width:420px;background:white;border-radius:16px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.28);text-align:center}
+    .ticket img{width:100%;border-radius:10px}
+    .ticket h2{margin:12px 0 6px}
+    .ticket p{margin:6px 0;color:var(--muted)}
+    .close{margin-top:12px;padding:10px 14px;border-radius:10px;border:0;background:#f6f6f6}
+
+    /* countdown */
+    .countdown{font-size:54px;font-weight:800;color:var(--accent);animation:pop 600ms ease both}
+    @keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media(min-width:600px){.wrap{margin-top:40px}}
+    .hearts{position:absolute;right:18px;top:8px;opacity:.9}
+    .hint-note{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden>
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 21s-6-4.35-9-7.2C-1 9.6 3.6 3 8.5 5.2 11.1 6.6 12 9.3 12 9.3s.9-2.7 3.5-4.1C20.4 3 25 9.6 21 13.8 18 16.65 12 21 12 21z" fill="#ff7b96"/></svg>
+      </div>
+      <div>
+        <h1>浪漫驚喜：翻卡揭曉你的禮物</h1>
+        <p class="lead">點選每張卡翻開，拼湊出目的地的照片。</p>
+      </div>
+    </header>
+
+    <div style="position:relative">
+      <div class="hearts">💌💘</div>
+      <div class="grid" id="grid">
+        <!-- 6 cards -->
+        <div class="card" data-index="0"><div class="inner"><div class="face front"><div><div style="font-size:18px">1</div><div class="hint"></div></div></div><div class="face back"><div class="fragment" id="frag-0"></div></div></div></div>
+        <div class="card" data-index="1"><div class="inner"><div class="face front"><div><div style="font-size:18px">2</div><div class="hint"></div></div></div><div class="face back"><div class="fragment" id="frag-1"></div></div></div></div>
+        <div class="card" data-index="2"><div class="inner"><div class="face front"><div><div style="font-size:18px">3</div><div class="hint"></div></div></div><div class="face back"><div class="fragment" id="frag-2"></div></div></div></div>
+
+        <div class="card" data-index="3"><div class="inner"><div class="face front"><div><div style="font-size:18px">4</div><div class="hint"></div></div></div><div class="face back"><div class="fragment" id="frag-3"></div></div></div></div>
+        <div class="card" data-index="4"><div class="inner"><div class="face front"><div><div style="font-size:18px">5</div><div class="hint"></div></div></div><div class="face back"><div class="fragment" id="frag-4"></div></div></div></div>
+        <div class="card" data-index="5"><div class="inner"><div class="face front"><div><div style="font-size:18px">6</div><div class="hint"></div></div></div><div class="face back"><div class="fragment" id="frag-5"></div></div></div></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="hintBtn" class="btn secondary">聽歌 / 播放</button>
+      <button id="resetBtn" class="btn">重新開始</button>
+    </div>
+    <div class="status" id="status">已完成：0 / 6</div>
+
+    <!-- modal for countdown & ticket -->
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="ticket" id="ticketCard">
+        <div id="countWrap">
+          <div class="countdown" id="countdown">5</div>
+          <p class="hint-note">倒數中... 準備迎接驚喜 💕</p>
+        </div>
+
+        <div id="finalReveal" style="display:none">
+          <!-- ticket image and details -->
+          <img id="ticketImg" src="" alt="機票照片或目的地" />
+          <h2 id="destTitle">目的地：日本💕</h2>
+          <p id="ticketInfo">航班: Di1002  •  出發日: 2025-10-02</p>
+          <button class="close" id="closeModal">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>請先點選「聽歌 / 播放」。</footer>
+  </div>
+
+  <!-- audio element (hidden) -->
+  <audio id="bgm" loop preload="auto">
+    <source src="music.mp3" type="audio/mpeg">
+    你的瀏覽器不支援音樂播放。
+  </audio>
+
+  <script>
+    const CONFIG = {
+      IMAGE_URL: 'photo.jpg',
+      TICKET_IMAGE: 'ticket.jpg',
+      MUSIC_URL: 'music.mp3',
+      DEST_NAME: '日本💕',
+      FLIGHT_INFO: '航班: Di1002  •  出發日: 2025-10-02',
+      COUNTDOWN_FROM: 5
+    };
+
+    document.documentElement.style.setProperty('--img', `url(${CONFIG.IMAGE_URL})`);
+
+    for(let i=0;i<6;i++){
+      const el = document.getElementById('frag-'+i);
+      if(!el) continue;
+      const col = i % 3; const row = Math.floor(i/3);
+      el.style.backgroundPosition = `${(col)*50}% ${(row)*50}%`;
+      el.style.backgroundSize = '300% 200%';
+    }
+
+    const cards = Array.from(document.querySelectorAll('.card'));
+    const status = document.getElementById('status');
+    let flippedCount = 0;
+
+    function updateStatus(){ status.textContent = `已完成：${flippedCount} / ${cards.length}`; }
+
+    cards.forEach(c=>{
+      c.addEventListener('click', ()=>{
+        if(c.classList.contains('flipped')) return;
+        c.classList.add('flipped');
+        flippedCount++;
+        updateStatus();
+        if(flippedCount === cards.length) triggerReveal();
+      });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+    document.getElementById('hintBtn').addEventListener('click', toggleMusic);
+
+    function resetAll(){ cards.forEach(c=>c.classList.remove('flipped')); flippedCount = 0; updateStatus(); closeModal(); }
+
+    const bgm = document.getElementById('bgm'); bgm.src = CONFIG.MUSIC_URL;
+    let musicPlaying = false;
+    function toggleMusic(){
+      if(!bgm.src){alert('請先在 CONFIG 中設定 MUSIC_URL');return}
+      if(musicPlaying){bgm.pause(); musicPlaying=false; document.getElementById('hintBtn').textContent='播放音樂'}
+      else{bgm.play().catch(()=>{}); musicPlaying=true; document.getElementById('hintBtn').textContent='暫停音樂'}
+    }
+
+    const modal = document.getElementById('modal');
+    const countdownEl = document.getElementById('countdown');
+    const finalReveal = document.getElementById('finalReveal');
+    const ticketImg = document.getElementById('ticketImg');
+    const destTitle = document.getElementById('destTitle');
+    const ticketInfo = document.getElementById('ticketInfo');
+    const closeBtn = document.getElementById('closeModal');
+
+    closeBtn.addEventListener('click', closeModal);
+
+    function triggerReveal(){
+      modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+      finalReveal.style.display='none';
+      countdownEl.textContent = CONFIG.COUNTDOWN_FROM;
+      let n = CONFIG.COUNTDOWN_FROM;
+      const tick = setInterval(()=>{
+        n--;
+        if(n<=0){ clearInterval(tick); showTicket(); }
+        else{ countdownEl.textContent = n; countdownEl.classList.remove('pop'); void countdownEl.offsetWidth; countdownEl.classList.add('pop'); }
+      },1000);
+    }
+
+    function showTicket(){
+      document.getElementById('countWrap').style.display='none';
+      finalReveal.style.display='block';
+      ticketImg.src = CONFIG.TICKET_IMAGE;
+      destTitle.textContent = `目的地：${CONFIG.DEST_NAME}`;
+      ticketInfo.textContent = CONFIG.FLIGHT_INFO;
+    }
+
+    function closeModal(){
+      modal.classList.remove('open'); modal.setAttribute('aria-hidden','true');
+      document.getElementById('countWrap').style.display='block';
+      finalReveal.style.display='none';
+    }
+
+    modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal(); });
+    updateStatus();
+  </script>
+</body>
+</html>
